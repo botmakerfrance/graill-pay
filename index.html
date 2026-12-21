@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://js.stripe.com; frame-src https://js.stripe.com https://hooks.stripe.com; connect-src 'self' https://ikelgxbbmeduhrubafqx.supabase.co https://*.stripe.com https://*.stripe.network; img-src 'self' data: https://*.stripe.com; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'self'">
+<meta name="robots" content="noindex">
+<title>GRAILL Premium</title>
+<style>
+  :root { --fond:#FFFFFF; --carte:#FAFAFA; --champ:#F1F5F9; --encre:#0F172A; --accent:#D6304C; --premium:#D4A373; --discret:#5B6B82; --trait:rgba(15,23,42,.08); }
+  * { box-sizing:border-box; margin:0; }
+  body { font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif; background:var(--fond); color:var(--encre); min-height:100vh; padding:24px 20px 48px; line-height:1.45; }
+  main { width:100%; max-width:440px; margin:0 auto; display:flex; flex-direction:column; gap:16px; }
+  header { text-align:center; padding:8px 0 4px; }
+  header strong { font-size:44px; font-weight:900; letter-spacing:-.02em; color:var(--accent); line-height:1; display:block; }
+  h1 { font-size:28px; font-weight:900; letter-spacing:-.01em; line-height:1.15; }
+  h2 { font-size:18px; font-weight:800; }
+  p, label, small { color:var(--discret); }
+  .encre { color:var(--encre); }
+  section[hidden], [hidden] { display:none !important; }
+  .champ { width:100%; min-height:56px; padding:14px 16px; border-radius:16px; border:1px solid transparent; background:var(--champ); font:inherit; font-size:18px; color:var(--encre); }
+  .champ:focus { outline:none; border-color:var(--accent); background:#fff; }
+  .code { text-align:center; font-size:28px; font-weight:800; letter-spacing:.3em; }
+  button { font:inherit; cursor:pointer; }
+  .bouton { display:flex; align-items:center; justify-content:center; width:100%; min-height:56px; padding:12px 24px; border:0; border-radius:16px; background:var(--accent); color:#fff; font-size:18px; font-weight:700; transition:transform .2s; }
+  .bouton:active { transform:scale(.97); }
+  .bouton[disabled] { opacity:.5; cursor:default; }
+  .lien { background:none; border:0; color:var(--encre); font-size:15px; font-weight:500; text-decoration:underline; padding:8px; align-self:center; }
+  .formule { display:block; position:relative; padding:16px; border-radius:20px; background:var(--carte); border:2px solid var(--trait); cursor:pointer; }
+  .formule input { position:absolute; opacity:0; }
+  .formule:has(input:checked) { border-color:var(--premium); background:#fff; }
+  .formule:has(input:focus-visible) { outline:3px solid var(--accent); outline-offset:2px; }
+  .formule .nom { display:flex; justify-content:space-between; align-items:baseline; gap:8px; color:var(--encre); font-weight:800; font-size:18px; }
+  .formule .prix { color:var(--encre); font-size:15px; font-weight:600; }
+  .formule small { display:block; margin-top:2px; }
+  .puce { display:inline-block; padding:2px 10px; border-radius:999px; background:var(--premium); color:#fff; font-size:12px; font-weight:800; margin-left:8px; vertical-align:middle; }
+  .puce.lancement { background:#FFC93C; color:var(--encre); }
+  .erreur { color:var(--accent); font-weight:600; }
+  .carte { padding:16px; border-radius:20px; background:var(--carte); border:1px solid var(--trait); }
+  .recap { display:flex; justify-content:space-between; align-items:baseline; gap:12px; color:var(--encre); font-weight:700; }
+  #element-paiement { min-height:120px; }
+  .succes { text-align:center; padding:24px 16px; }
+  footer { text-align:center; font-size:13px; }
+  footer a { color:var(--discret); }
+  @media (prefers-reduced-motion:reduce) { .bouton { transition:none; } }
+</style>
+</head>
+<body>
+<main>
+  <header><strong>GRAILL</strong><p>La faim justifie les moyens</p></header>
+
+  <!-- 1. E-mail -->
+  <section id="etape-email" aria-labelledby="t-email">
+    <form id="f-email" style="display:flex;flex-direction:column;gap:16px" novalidate>
+      <h1 id="t-email">Passe Premium</h1>
+      <p>Des réductions dans les restaurants partenaires. Entre l'e-mail de ton compte GRAILL : on t'envoie un code à 6 chiffres.</p>
+      <label for="email" class="encre"><strong>E-mail de ton compte</strong></label>
+      <input id="email" class="champ" type="email" inputmode="email" autocomplete="email" required placeholder="toi@exemple.fr">
+      <p id="m-email" class="erreur" role="alert" aria-live="polite"></p>
+      <button class="bouton" type="submit" id="b-email">Recevoir mon code</button>
+      <p><small>Ton compte se crée dans l'app GRAILL. Ici, tu paies seulement.</small></p>
+    </form>
+  </section>
+
+  <!-- 2. Code -->
+  <section id="etape-code" hidden aria-labelledby="t-code">
+    <form id="f-code" style="display:flex;flex-direction:column;gap:16px" novalidate>
+      <h1 id="t-code">Entre ton code</h1>
+      <p id="d-code">Si un compte existe avec cet e-mail, un code vient d'être envoyé.</p>
+      <input id="code" class="champ code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" aria-label="Code à 6 chiffres" placeholder="000000">
+      <p id="m-code" class="erreur" role="alert" aria-live="polite"></p>
+      <button class="bouton" type="submit" id="b-code">Continuer</button>
+      <button class="lien" type="button" id="b-autre-email">Changer d'e-mail</button>
+    </form>
+  </section>
+
+  <!-- 3. Formules -->
+  <section id="etape-formule" hidden aria-labelledby="t-formule" style="display:flex;flex-direction:column;gap:16px">
+    <h1 id="t-formule">Choisis ta formule</h1>
+    <p>Premium : des réductions dans les restaurants partenaires. Pas d'essai gratuit qui se transforme en abonnement : tu vois ce que tu paies, et quand.</p>
+    <div id="formules" role="radiogroup" aria-labelledby="t-formule" style="display:flex;flex-direction:column;gap:12px"></div>
+    <p id="renouvellement" class="encre"></p>
+    <p id="m-formule" class="erreur" role="alert" aria-live="polite"></p>
+    <button class="bouton" type="button" id="b-formule"></button>
+    <p><small>Résiliation en 3 clics depuis l'app (Profil, « Mon abonnement ») : tu gardes l'accès jusqu'à la fin de la période payée.</small></p>
+  </section>
+
+  <!-- 4. Paiement -->
+  <section id="etape-paiement" hidden aria-labelledby="t-paiement" style="display:flex;flex-direction:column;gap:16px">
+    <h1 id="t-paiement">Paiement</h1>
+    <div class="carte"><div class="recap"><span id="r-nom"></span><span id="r-prix"></span></div><small id="r-detail"></small></div>
+    <form id="f-paiement" style="display:flex;flex-direction:column;gap:16px">
+      <div id="element-paiement"></div>
+      <p id="m-paiement" class="erreur" role="alert" aria-live="polite"></p>
+      <button class="bouton" type="submit" id="b-paiement" disabled></button>
+    </form>
+    <button class="lien" type="button" id="b-changer">Changer de formule</button>
+  </section>
+
+  <!-- 5. Merci -->
+  <section id="etape-merci" hidden class="carte succes" aria-live="polite">
+    <h1 id="t-merci">Paiement reçu</h1>
+    <p id="d-merci" class="encre">On active ton Premium…</p>
+  </section>
+
+  <footer><a href="https://graill.fr/cgu">CGU</a> · <a href="https://graill.fr/confidentialite">Confidentialité</a> · <a href="mailto:contact@graill.fr">contact@graill.fr</a></footer>
+</main>
+<script src="config.js"></script>
+<script src="https://js.stripe.com/v3/"></script>
+<script src="app.js"></script>
+</body>
+</html>

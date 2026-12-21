@@ -1,0 +1,1 @@
+window.GRAILL = { supabase: 'https://ikelgxbbmeduhrubafqx.supabase.co', cle: 'sb_publishable_eKoYqr_5wX68_FGBJutwGA_aQe42ETJ', stripe: 'pk_test_51ShGo6D9RUV1aEFwEpOS0BnI9Aiq003ArniA5sCDVXZqkEhvuRA6U4BhRiocXkq14bETEpMQlfVMEWRzGfEJMuQ7002bRwo1fG' };
