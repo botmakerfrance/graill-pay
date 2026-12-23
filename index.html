@@ -35,6 +35,8 @@
   .formule small { display:block; margin-top:2px; }
   .puce { display:inline-block; padding:2px 10px; border-radius:999px; background:var(--premium); color:#fff; font-size:12px; font-weight:800; margin-left:8px; vertical-align:middle; }
   .puce.lancement { background:#FFC93C; color:var(--encre); }
+  .accord { display:flex; gap:12px; align-items:flex-start; font-size:14px; cursor:pointer; }
+  .accord input { width:22px; height:22px; flex:none; accent-color:var(--accent); }
   .erreur { color:var(--accent); font-weight:600; }
   .carte { padding:16px; border-radius:20px; background:var(--carte); border:1px solid var(--trait); }
   .recap { display:flex; justify-content:space-between; align-items:baseline; gap:12px; color:var(--encre); font-weight:700; }
@@ -81,7 +83,8 @@
     <div id="formules" role="radiogroup" aria-labelledby="t-formule" style="display:flex;flex-direction:column;gap:12px"></div>
     <p id="renouvellement" class="encre"></p>
     <p id="m-formule" class="erreur" role="alert" aria-live="polite"></p>
-    <button class="bouton" type="button" id="b-formule"></button>
+    <label class="accord encre"><input type="checkbox" id="accord"> <span>Je demande que Premium démarre tout de suite. Si je renonce sous 14 jours, je paie les jours déjà passés.</span></label>
+    <button class="bouton" type="button" id="b-formule" disabled></button>
     <p><small>Résiliation en 3 clics depuis l'app (Profil, « Mon abonnement ») : tu gardes l'accès jusqu'à la fin de la période payée.</small></p>
   </section>
 
@@ -97,13 +100,27 @@
     <button class="lien" type="button" id="b-changer">Changer de formule</button>
   </section>
 
+  <!-- Rétractation (D221-5) -->
+  <section id="etape-retractation" hidden aria-labelledby="t-retractation" style="display:flex;flex-direction:column;gap:16px">
+    <h1 id="t-retractation">Renoncer au contrat</h1>
+    <p id="d-retractation" class="encre"></p>
+    <form id="f-retractation" style="display:flex;flex-direction:column;gap:16px" novalidate hidden>
+      <label for="r-nom-complet" class="encre"><strong>Nom et prénom</strong></label>
+      <input id="r-nom-complet" class="champ" type="text" autocomplete="name" maxlength="100">
+      <label for="r-email" class="encre"><strong>E-mail pour l'accusé de réception</strong></label>
+      <input id="r-email" class="champ" type="email" autocomplete="email" maxlength="200">
+      <p id="m-retractation" class="erreur" role="alert" aria-live="polite"></p>
+      <button class="bouton" type="submit" id="b-retractation">Confirmer la rétractation</button>
+    </form>
+  </section>
+
   <!-- 5. Merci -->
   <section id="etape-merci" hidden class="carte succes" aria-live="polite">
     <h1 id="t-merci">Paiement reçu</h1>
     <p id="d-merci" class="encre">On active ton Premium…</p>
   </section>
 
-  <footer><a href="https://graill.fr/cgu">CGU</a> · <a href="https://graill.fr/confidentialite">Confidentialité</a> · <a href="mailto:contact@graill.fr">contact@graill.fr</a></footer>
+  <footer><a href="?retractation">Renoncer au contrat ici</a> · <a href="https://graill.fr/cgu">CGU</a> · <a href="https://graill.fr/confidentialite">Confidentialité</a> · <a href="mailto:contact@graill.fr">contact@graill.fr</a></footer>
 </main>
 <script src="config.js"></script>
 <script src="https://js.stripe.com/v3/"></script>

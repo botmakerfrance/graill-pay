@@ -32,7 +32,7 @@
     return { ok: r.ok, corps: await r.json().catch(() => ({})) };
   };
 
-  const ETAPES = ['email', 'code', 'formule', 'paiement', 'merci'];
+  const ETAPES = ['email', 'code', 'formule', 'paiement', 'retractation', 'merci'];
   const montrer = (nom) => { for (const e of ETAPES) $('etape-' + e).hidden = e !== nom; const t = document.querySelector(`#etape-${nom} h1`); if (t) t.focus?.(); };
   const occupe = (bouton, texte, oui) => { bouton.disabled = oui; if (texte) bouton.textContent = texte; };
 
@@ -62,7 +62,7 @@
     if (!r.ok || !r.corps?.access_token) { $('m-code').textContent = 'Code incorrect ou expiré. Redemande un code.'; return; }
     session = { jeton: r.corps.access_token };
     ecrireSession(session);
-    await versFormules();
+    await apresConnexion();
   });
 
   // --- 3. Formules.
@@ -93,7 +93,8 @@
     }
     maj(); montrer('formule');
   }
-  const maj = () => { const o = offre(choix, lancement); $('renouvellement').textContent = renouvellement(o); occupe($('b-formule'), `S'abonner · ${euros(o.prix)}`, false); };
+  const maj = () => { const o = offre(choix, lancement); $('renouvellement').textContent = renouvellement(o); $('b-formule').textContent = `S'abonner · ${euros(o.prix)}`; $('b-formule').disabled = !$('accord').checked; };
+  $('accord').addEventListener('change', () => maj());
   $('b-formule').addEventListener('click', () => versPaiement());
 
   // --- 4. Paiement : le serveur crée l'abonnement (en attente) et donne le secret du paiement ; la carte part directement chez Stripe.
@@ -101,8 +102,9 @@
   async function versPaiement() {
     $('m-formule').textContent = '';
     const o = offre(choix, lancement);
+    if (!$('accord').checked) return;
     occupe($('b-formule'), 'Préparation…', true);
-    const r = await appel('/functions/v1/abonnement-creer', { formule: choix }, session.jeton);
+    const r = await appel('/functions/v1/abonnement-creer', { formule: choix, demarrage_immediat: true }, session.jeton);
     maj();
     const c = r.corps || {};
     if (c.statut === 'deja_abonne') { $('m-formule').textContent = 'Tu es déjà abonné. Rien à payer : ouvre l\'app GRAILL.'; return; }
@@ -156,9 +158,37 @@
 
   const reinitialiser = () => { sessionStorage.removeItem('graill-session'); session = null; montrer('email'); $('m-email').textContent = 'Ta connexion a expiré. Redemande un code.'; };
 
+  // --- Rétractation (D221-5) : même serveur que l'app.
+  const veutRenoncer = new URLSearchParams(location.search).has('retractation');
+  const apresConnexion = () => (veutRenoncer ? versRetractation() : versFormules());
+  async function versRetractation() {
+    montrer('retractation');
+    $('f-retractation').hidden = true;
+    $('d-retractation').textContent = 'Chargement…';
+    const r = await appel('/functions/v1/abonnement-retractation', { action: 'etat' }, session.jeton);
+    const c = r.corps || {};
+    if (r.corps?.code === 401 || r.corps?.message === 'Invalid JWT') { reinitialiser(); return; }
+    if (c.statut === 'aucun') { $('d-retractation').textContent = 'Aucun abonnement de moins de 14 jours sur ce compte. Tu peux résilier depuis l\'app, dans ton profil.'; return; }
+    if (!r.ok || c.statut !== 'ok') { $('d-retractation').textContent = 'Ça ne répond pas. Recharge la page, ou écris à legal@graill.fr.'; return; }
+    $('d-retractation').textContent = `GRAILL Premium ${NOMS[c.formule] || ''}, souscrit le ${new Date(c.souscrit_le).toLocaleDateString('fr-FR')}. Premium s'arrête tout de suite et tu es remboursé de ${euros(c.a_rembourser_centimes)} sur ${euros(c.paye_centimes)}.`;
+    $('r-email').value = email;
+    $('f-retractation').hidden = false;
+  }
+  $('f-retractation').addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const nom = $('r-nom-complet').value.trim(), adresse = $('r-email').value.trim();
+    if (!nom || !adresse.includes('@')) { $('m-retractation').textContent = 'Écris ton nom et ton e-mail.'; return; }
+    occupe($('b-retractation'), 'Envoi…', true);
+    const r = await appel('/functions/v1/abonnement-retractation', { action: 'confirmer', nom, email: adresse }, session.jeton);
+    occupe($('b-retractation'), 'Confirmer la rétractation', false);
+    if (!r.ok || r.corps?.statut !== 'ok') { $('m-retractation').textContent = 'La rétractation n\'est pas partie. Réessaie, ou écris à legal@graill.fr.'; return; }
+    $('f-retractation').hidden = true;
+    $('d-retractation').textContent = `Rétractation enregistrée. Premium est arrêté et tu es remboursé de ${euros(r.corps.a_rembourser_centimes)} sous 14 jours. ` + (r.corps.accuse ? `L'accusé de réception est envoyé à ${adresse}.` : 'L\'accusé de réception n\'est pas parti : fais une capture et écris à legal@graill.fr.');
+  });
+
   // --- Démarrage : retour de la banque (3-D Secure) ou session déjà ouverte.
   const params = new URLSearchParams(location.search);
   if (session && params.get('redirect_status') === 'succeeded') attendre();
-  else if (session) versFormules();
+  else if (session) apresConnexion();
   else { $('email').value = email; montrer('email'); }
 })();
